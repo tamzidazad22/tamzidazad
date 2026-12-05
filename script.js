@@ -5,6 +5,50 @@
 const CMS_ENDPOINT = "https://secondinstinct.ca/api/content/tamzid-azad";
 const CMS_ORIGIN = "https://secondinstinct.ca";
 
+function sendAnalyticsEvent(payload) {
+  void fetch(CMS_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    keepalive: true,
+    credentials: "omit",
+  }).catch(() => {});
+}
+
+function analyticsReferrer() {
+  if (!document.referrer) return "Direct";
+  try {
+    return new URL(document.referrer).hostname || "Direct";
+  } catch {
+    return "Direct";
+  }
+}
+
+function trackPageview() {
+  sendAnalyticsEvent({
+    eventType: "pageview",
+    path: location.pathname || "/",
+    referrer: analyticsReferrer(),
+    device: window.innerWidth < 768 ? "mobile" : "desktop",
+  });
+}
+
+if (document.readyState === "complete") {
+  trackPageview();
+} else {
+  window.addEventListener("load", trackPageview, { once: true });
+}
+
+document.addEventListener("click", (event) => {
+  const target = event.target instanceof Element ? event.target.closest("a.button, a.text-link, a.project, .nav-contact") : null;
+  if (!target) return;
+  sendAnalyticsEvent({
+    eventType: "cta_click",
+    path: location.pathname || "/",
+    label: target.textContent.trim().slice(0, 80),
+  });
+});
+
 // Current year in the footer.
 const yearEl = document.getElementById("year");
 if (yearEl) yearEl.textContent = new Date().getFullYear();
